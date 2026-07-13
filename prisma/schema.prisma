@@ -1,0 +1,183 @@
+// Eks Connect — privacy-first AI relationship & opportunity discovery
+// Schema designed to be portable to PostgreSQL for production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  handle        String?  @unique
+  avatar        String?
+  role          String?
+  bio           String?
+  city          String?
+  country       String?
+  trustScore    Int      @default(50)
+  presence      String   @default("available")
+  discoverable  Boolean  @default(false)
+  onboarded     Boolean  @default(false)
+  privateMode   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  interests     Interest[]
+  pageVisits    PageVisit[]
+  streams       LiveStream[]
+  friendsFrom   Friend[]      @relation("FriendFrom")
+  friendsTo     Friend[]      @relation("FriendTo")
+  messagesSent  Message[]     @relation("MessageFrom")
+  messagesRecv  Message[]     @relation("MessageTo")
+  opportunities Opportunity[]
+  goals         Goal[]
+  privacyRules  PrivacyRule[]
+  badges        Badge[]
+}
+
+model Interest {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  level     Int     @default(3) // 0..5 stars
+  trend     String  @default("stable") // rising | stable | falling
+  category  String  @default("other")
+  weight    Float   @default(0.5)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Local, permissioned browsing activity. Never shared without consent.
+model PageVisit {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url          String
+  domain       String
+  title        String
+  category     String
+  topic        String
+  readingSec   Int      @default(0)
+  visits       Int      @default(1)
+  sensitivity  String   @default("safe") // safe | sensitive | private
+  visibility   String   @default("private") // private | close | friends | followers | public
+  lastVisited  DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([domain])
+}
+
+model Friend {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  from      User     @relation("FriendFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("FriendTo", fields: [toId], references: [id], onDelete: Cascade)
+  group     String   @default("Following") // Close Friends | Family | Work | Following
+  status    String   @default("accepted") // pending | accepted | blocked
+  createdAt DateTime @default(now())
+
+  @@unique([fromId, toId])
+  @@index([toId])
+}
+
+model LiveStream {
+  id           String   @id @default(cuid())
+  streamerId   String
+  streamer     User     @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  title        String
+  category     String
+  audience     String   @default("public") // public | followers | friends | link | group
+  viewerCount  Int      @default(0)
+  isLive       Boolean  @default(true)
+  aiSummary    String?
+  currentDomain String?
+  currentTitle  String?
+  tagsJson     String   @default("[]")
+  startedAt    DateTime @default(now())
+  endedAt      DateTime?
+
+  @@index([isLive])
+  @@index([category])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  fromId     String
+  toId       String
+  from       User     @relation("MessageFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to         User     @relation("MessageTo", fields: [toId], references: [id], onDelete: Cascade)
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([toId, read])
+}
+
+model Opportunity {
+  id          String   @id @default(cuid())
+  type        String   // Job | Freelance | Co-founder | Investor ...
+  title       String
+  org         String
+  location    String
+  remote      Boolean  @default(true)
+  description String
+  matchScore  Int      @default(0)
+  tagsJson    String   @default("[]")
+  reasonsJson String   @default("[]")
+  postedAt    DateTime @default(now())
+  deadline    String?
+  compensation String?
+
+  postedById  String?
+  postedBy    User?    @relation(fields: [postedById], references: [id], onDelete: SetNull)
+
+  @@index([type])
+}
+
+model Goal {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  mode      String
+  active    Boolean @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PrivacyRule {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain     String
+  level      String  @default("always-private") // always-private | always-public | ask
+  isWildcard Boolean @default(false)
+  category   String?
+
+  @@index([userId])
+}
+
+model Badge {
+  id          String  @id @default(cuid())
+  userId      String
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String
+  icon        String
+  earned      Boolean @default(false)
+  progress    Int     @default(0)
+
+  @@index([userId])
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Eks Connect — AI Relationship & Opportunity Discovery",
+  "short_name": "Eks Connect",
+  "description": "Privacy-first AI companion that turns browsing into meaningful connection.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f0d",
+  "theme_color": "#0a0f0d",
+  "orientation": "portrait-primary",
+  "categories": ["social", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
