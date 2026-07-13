@@ -8,7 +8,8 @@ export type ViewId =
   | "opportunities"
   | "coach"
   | "insights"
-  | "privacy";
+  | "privacy"
+  | "docs";
 
 export type RelationshipMode =
   | "Friends"

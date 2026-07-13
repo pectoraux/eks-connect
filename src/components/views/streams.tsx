@@ -11,6 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useStreamChat } from "@/hooks/use-realtime";
+import { useAppStore } from "@/lib/store";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   Radio,
@@ -264,9 +266,7 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
                 <p className="truncate text-sm font-medium">{stream.streamer.name}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{stream.streamer.role} · Trust {stream.streamer.trustScore}</p>
               </div>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <Heart className="w-3.5 h-3.5" /> Follow
-              </Button>
+              <FollowButton streamerId={stream.streamer.id} name={stream.streamer.name} />
             </div>
 
             {/* Current site preview */}
@@ -279,7 +279,12 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
                 <p className="text-xs text-muted-foreground">{stream.currentSite.domain}</p>
                 <p className="mt-0.5 text-sm font-semibold">{stream.currentSite.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{stream.currentSite.description}</p>
-                <Button variant="ghost" size="sm" className="mt-2 h-7 gap-1 text-xs">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2 h-7 gap-1 text-xs"
+                  onClick={() => openExternal(stream.currentSite.url, stream.currentSite.domain)}
+                >
                   <ExternalLink className="w-3 h-3" /> Open this page
                 </Button>
               </div>
@@ -302,7 +307,15 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Streamer&apos;s tabs ({sharedTabs.length} shared)
                 </p>
-                <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px]">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 text-[11px]"
+                  onClick={() => {
+                    sharedTabs.forEach((t) => openExternal(t.url, t.domain));
+                    toast.success(`Opened ${sharedTabs.length} shared tab${sharedTabs.length > 1 ? "s" : ""} in new window${sharedTabs.length > 1 ? "s" : ""}`);
+                  }}
+                >
                   <ExternalLink className="w-3 h-3" /> Open all shared tabs
                 </Button>
               </div>
@@ -310,7 +323,7 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
                 {stream.tabs.map((tab, i) => (
                   <button
                     key={i}
-                    onClick={() => tab.shared && setActiveTab(i)}
+                    onClick={() => tab.shared && (openExternal(tab.url, tab.domain), toast.success(`Opened ${tab.domain}`))}
                     className={cn(
                       "flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-colors",
                       tab.shared
@@ -518,5 +531,38 @@ function StartStreamDialog({ onClose }: { onClose: () => void }) {
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+/** Open an external URL safely; ignores placeholder "#" links. */
+function openExternal(url: string, domain: string) {
+  if (!url || url === "#" || url.startsWith("#")) {
+    toast.info(`${domain} — link not shareable in this demo`);
+    return;
+  }
+  try {
+    window.open(url, "_blank", "noopener,noreferrer");
+  } catch {
+    toast.error("Couldn't open the link");
+  }
+}
+
+/** Follow toggle for a streamer, persisted in the store. */
+function FollowButton({ streamerId, name }: { streamerId: string; name: string }) {
+  const followed = useAppStore((s) => s.followedIds.includes(streamerId));
+  const toggleFollow = useAppStore((s) => s.toggleFollow);
+  return (
+    <Button
+      variant={followed ? "default" : "outline"}
+      size="sm"
+      className="gap-1.5"
+      onClick={() => {
+        toggleFollow(streamerId);
+        toast.success(followed ? `Unfollowed ${name}` : `Following ${name}`);
+      }}
+    >
+      <Heart className={cn("w-3.5 h-3.5", followed && "fill-current")} />
+      {followed ? "Following" : "Follow"}
+    </Button>
   );
 }

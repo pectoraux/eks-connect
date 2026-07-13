@@ -12,6 +12,7 @@ import { OpportunitiesView } from "@/components/views/opportunities";
 import { CoachView } from "@/components/views/coach";
 import { InsightsView } from "@/components/views/insights";
 import { PrivacyView } from "@/components/views/privacy";
+import { DocsView } from "@/components/views/docs";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function Home() {
@@ -62,6 +63,7 @@ export default function Home() {
           {activeView === "coach" && <CoachView />}
           {activeView === "insights" && <InsightsView />}
           {activeView === "privacy" && <PrivacyView />}
+          {activeView === "docs" && <DocsView />}
         </motion.div>
       </AnimatePresence>
     </AppShell>

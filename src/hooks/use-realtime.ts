@@ -91,31 +91,43 @@ export function useStreamChat(streamId: string | null) {
 
     const onHistory = (data: any) => {
       if (data?.streamId === streamId && data?.messages?.length) {
-        setMessages(
-          data.messages.map((m: any) => ({
-            id: m.id ?? Math.random().toString(36),
-            userId: m.userId ?? "system",
-            name: m.name ?? "System",
-            content: m.content,
-            timestamp: m.timestamp ?? Date.now(),
-            system: m.system,
-          }))
-        );
+        const serverMsgs = data.messages.map((m: any) => ({
+          id: m.id ?? Math.random().toString(36),
+          userId: m.userId ?? "system",
+          name: m.name ?? "System",
+          content: m.content,
+          timestamp: m.timestamp ?? Date.now(),
+          system: m.system,
+        }));
+        setMessages((prev) => {
+          // Don't clobber optimistic messages the user just sent
+          const myRecent = prev.filter((m) => m.userId === "you");
+          return [...serverMsgs, ...myRecent];
+        });
       }
     };
     const onMessage = (data: any) => {
       if (data?.streamId !== streamId) return;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: data.id ?? Math.random().toString(36),
-          userId: data.userId,
-          name: data.name,
-          content: data.content,
-          timestamp: data.timestamp ?? Date.now(),
-          system: data.system,
-        },
-      ]);
+      setMessages((prev) => {
+        // Dedupe: skip if this is our own optimistic message echoed back
+        if (data.userId === "you") {
+          const exists = prev.some(
+            (m) => m.userId === "you" && m.content === data.content
+          );
+          if (exists) return prev;
+        }
+        return [
+          ...prev,
+          {
+            id: data.id ?? Math.random().toString(36),
+            userId: data.userId,
+            name: data.name,
+            content: data.content,
+            timestamp: data.timestamp ?? Date.now(),
+            system: data.system,
+          },
+        ];
+      });
     };
     const onReaction = (data: any) => {
       if (data?.streamId !== streamId) return;

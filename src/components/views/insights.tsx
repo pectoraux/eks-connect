@@ -25,6 +25,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAppStore } from "@/lib/store";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   BarChart3,
@@ -262,7 +264,20 @@ export function InsightsView() {
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
               <p className="text-sm font-semibold text-primary">{insight?.suggestedSkill.name}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">{insight?.suggestedSkill.why}</p>
-              <Button size="sm" variant="outline" className="mt-2 h-7 gap-1 text-[11px]">
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-2 h-7 gap-1 text-[11px]"
+                onClick={() => {
+                  const skill = insight?.suggestedSkill.name ?? "learning";
+                  window.open(
+                    `https://www.google.com/search?q=${encodeURIComponent(skill + " tutorial course resources")}`,
+                    "_blank",
+                    "noopener,noreferrer"
+                  );
+                  toast.success(`Searching resources for “${skill}”`);
+                }}
+              >
                 <BookOpen className="w-3 h-3" /> Find resources
               </Button>
             </div>
@@ -281,15 +296,7 @@ export function InsightsView() {
           ) : (
             <div className="space-y-2">
               {(insight?.suggestedCommunities ?? []).map((c) => (
-                <div key={c} className="flex items-center gap-2 rounded-lg border border-border/50 bg-card/30 p-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-violet-500/15 text-violet-400">
-                    <Users className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="flex-1 text-xs font-medium">{c}</span>
-                  <Button size="sm" variant="ghost" className="h-6 gap-1 text-[10px]">
-                    Join
-                  </Button>
-                </div>
+                <CommunityRow key={c} name={c} />
               ))}
             </div>
           )}
@@ -354,6 +361,36 @@ export function InsightsView() {
           next chapter. Eks is already surfacing co-founder and investor matches.
         </p>
       </Card>
+    </div>
+  );
+}
+
+/** A single suggested community row with reactive join state. */
+function CommunityRow({ name }: { name: string }) {
+  const joined = useAppStore((s) => s.joinedCommunities.includes(name));
+  const toggleCommunity = useAppStore((s) => s.toggleCommunity);
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-card/30 p-2.5">
+      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-violet-500/15 text-violet-400">
+        <Users className="w-3.5 h-3.5" />
+      </div>
+      <span className="flex-1 text-xs font-medium">{name}</span>
+      {joined && (
+        <Badge className="gap-1 bg-violet-500/15 text-violet-400 hover:bg-violet-500/20 text-[9px]">
+          Joined
+        </Badge>
+      )}
+      <Button
+        size="sm"
+        variant={joined ? "outline" : "ghost"}
+        className="h-6 gap-1 text-[10px]"
+        onClick={() => {
+          toggleCommunity(name);
+          toast.success(joined ? `Left ${name}` : `Joined ${name}`);
+        }}
+      >
+        {joined ? "Leave" : "Join"}
+      </Button>
     </div>
   );
 }

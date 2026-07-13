@@ -8,6 +8,7 @@ import {
   Sparkles,
   BarChart3,
   ShieldCheck,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -84,5 +85,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     description: "Controls & data",
     accent: "text-emerald-400",
+  },
+  {
+    id: "docs",
+    label: "Guides & Docs",
+    short: "Docs",
+    icon: BookOpen,
+    description: "User & admin guides",
+    accent: "text-sky-400",
   },
 ];

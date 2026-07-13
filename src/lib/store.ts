@@ -14,6 +14,13 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_GOALS, PRIVACY_RULES } from "@/lib/seed-data";
 
+interface DMMessage {
+  id: string;
+  role: "user" | "them" | "system";
+  content: string;
+  timestamp: number;
+}
+
 interface AppState {
   // onboarding
   onboarded: boolean;
@@ -27,6 +34,11 @@ interface AppState {
   privacyRules: PrivacyRule[];
   defaultVisibility: VisibilityLevel;
   coachMessages: CoachMessage[];
+  // social state
+  followedIds: string[];
+  joinedCommunities: string[];
+  dmTargetId: string | null;
+  dmThreads: Record<string, DMMessage[]>;
   // actions
   setOnboarded: (v: boolean) => void;
   setView: (v: ViewId) => void;
@@ -44,6 +56,10 @@ interface AppState {
   setDefaultVisibility: (v: VisibilityLevel) => void;
   addCoachMessage: (m: CoachMessage) => void;
   clearCoach: () => void;
+  toggleFollow: (id: string) => void;
+  toggleCommunity: (name: string) => void;
+  openDM: (id: string | null) => void;
+  sendDM: (id: string, content: string) => void;
   resetAll: () => void;
 }
 
@@ -74,6 +90,10 @@ export const useAppStore = create<AppState>()(
       privacyRules: PRIVACY_RULES,
       defaultVisibility: "friends",
       coachMessages: [],
+      followedIds: [],
+      joinedCommunities: [],
+      dmTargetId: null,
+      dmThreads: {},
 
       setOnboarded: (v) => set({ onboarded: v }),
       setView: (v) => set({ activeView: v }),
@@ -121,6 +141,40 @@ export const useAppStore = create<AppState>()(
       addCoachMessage: (m) =>
         set((s) => ({ coachMessages: [...s.coachMessages, m] })),
       clearCoach: () => set({ coachMessages: [] }),
+      toggleFollow: (id) =>
+        set((s) => ({
+          followedIds: s.followedIds.includes(id)
+            ? s.followedIds.filter((x) => x !== id)
+            : [...s.followedIds, id],
+        })),
+      toggleCommunity: (name) =>
+        set((s) => ({
+          joinedCommunities: s.joinedCommunities.includes(name)
+            ? s.joinedCommunities.filter((x) => x !== name)
+            : [...s.joinedCommunities, name],
+        })),
+      openDM: (id) => set({ dmTargetId: id }),
+      sendDM: (id, content) =>
+        set((s) => {
+          const thread = s.dmThreads[id] ?? [
+            {
+              id: `sys_${id}`,
+              role: "system" as const,
+              content:
+                "This is a private, consent-based conversation. Messages are stored locally on your device.",
+              timestamp: Date.now(),
+            },
+          ];
+          const userMsg: DMMessage = {
+            id: `m${Date.now()}`,
+            role: "user",
+            content,
+            timestamp: Date.now(),
+          };
+          return {
+            dmThreads: { ...s.dmThreads, [id]: [...thread, userMsg] },
+          };
+        }),
       resetAll: () =>
         set({
           onboarded: false,
@@ -132,6 +186,10 @@ export const useAppStore = create<AppState>()(
           goals: DEFAULT_GOALS,
           privacyRules: PRIVACY_RULES,
           coachMessages: [],
+          followedIds: [],
+          joinedCommunities: [],
+          dmTargetId: null,
+          dmThreads: {},
         }),
     }),
     {
@@ -147,6 +205,9 @@ export const useAppStore = create<AppState>()(
         privacyRules: s.privacyRules,
         defaultVisibility: s.defaultVisibility,
         coachMessages: s.coachMessages,
+        followedIds: s.followedIds,
+        joinedCommunities: s.joinedCommunities,
+        dmThreads: s.dmThreads,
       }),
     }
   )

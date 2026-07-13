@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PEOPLE } from "@/lib/seed-data";
 import { useAppStore } from "@/lib/store";
+import { toast } from "sonner";
 import {
   CompatibilityRing,
   PresenceDot,
@@ -190,7 +191,7 @@ export function DiscoverView() {
                       <p className="truncate text-xs font-medium">{p.name}</p>
                       <p className="truncate text-[10px] text-muted-foreground">{p.role}</p>
                     </div>
-                    <Button size="sm" variant="ghost" className="h-7 gap-1 text-[11px] text-rose-300">
+                    <Button size="sm" variant="ghost" className="h-7 gap-1 text-[11px] text-rose-300" onClick={() => useAppStore.getState().openDM(p.id)}>
                       <MessageCircle className="w-3 h-3" /> Say hi
                     </Button>
                   </div>
@@ -342,7 +343,7 @@ function SwipeCard({
             <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={() => handle("pass")}>
               <X className="w-5 h-5" />
             </Button>
-            <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={onOpen}>
+            <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={() => useAppStore.getState().openDM(person.id)}>
               <MessageCircle className="w-5 h-5" />
             </Button>
             <Button size="icon" className="h-12 w-12 rounded-full bg-rose-500 hover:bg-rose-600" onClick={() => handle("like")}>
@@ -479,11 +480,32 @@ function PersonDetail({ person, onClose }: { person: Person; onClose: () => void
         </div>
 
         <div className="mt-5 flex gap-2">
-          <Button className="flex-1 gap-1.5"><MessageCircle className="w-4 h-4" /> Message</Button>
-          <Button variant="outline" className="flex-1 gap-1.5"><UserPlus className="w-4 h-4" /> Connect</Button>
-          <Button variant="ghost" size="icon"><X className="w-4 h-4" onClick={onClose} /></Button>
+          <Button className="flex-1 gap-1.5" onClick={() => { onClose(); useAppStore.getState().openDM(person.id); }}>
+            <MessageCircle className="w-4 h-4" /> Message
+          </Button>
+          <ConnectButton person={person} />
+          <Button variant="ghost" size="icon" onClick={onClose}><X className="w-4 h-4" /></Button>
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+/** Connect (follow) toggle for a discovered person. */
+function ConnectButton({ person }: { person: Person }) {
+  const followed = useAppStore((s) => s.followedIds.includes(person.id));
+  const toggleFollow = useAppStore((s) => s.toggleFollow);
+  return (
+    <Button
+      variant={followed ? "default" : "outline"}
+      className="flex-1 gap-1.5"
+      onClick={() => {
+        toggleFollow(person.id);
+        toast.success(followed ? `Unfollowed ${person.name}` : `Connected with ${person.name}`);
+      }}
+    >
+      <UserPlus className="w-4 h-4" />
+      {followed ? "Connected" : "Connect"}
+    </Button>
   );
 }

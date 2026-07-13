@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { AppFooter } from "@/components/app-footer";
 import { PresenceDot } from "@/components/shared";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DMDialog } from "@/components/dm-dialog";
 import { PRESENCE_OPTIONS } from "@/lib/seed-data";
 import {
   Sheet,
@@ -114,6 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <AppFooter />
         </main>
       </div>
+      <DMDialog />
     </div>
   );
 }

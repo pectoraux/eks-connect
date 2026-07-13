@@ -100,3 +100,32 @@ Stage Summary:
 - Production-quality PWA with 8 fully-functional views, real AI (coach + recommendations + insights) via z-ai-web-dev-sdk, WebSocket realtime service (port 3003) for stream chat/presence, privacy-first architecture (granular permissions, domain rules, sensitive-site auto-blocking, private mode, data export/delete)
 - Lint clean, all API routes return 200, no runtime errors
 - Artifacts: src/app/page.tsx, src/components/{app-shell,app-footer,onboarding,theme-provider,shared,nav-config}.tsx, src/components/views/{home,discover,streams,friends,opportunities,coach,insights,privacy}.tsx, src/lib/{types,seed-data,store,ai,db}.ts, src/hooks/use-realtime.ts, prisma/schema.prisma, public/{manifest.webmanifest,icon.svg}
+
+---
+Task ID: 16
+Agent: main (orchestrator)
+Task: Fix broken interactive features + build comprehensive in-app documentation
+
+Work Log:
+- Extended Zustand store with social state: followedIds, joinedCommunities, dmTargetId, dmThreads + actions (toggleFollow, toggleCommunity, openDM, sendDM)
+- Built DMDialog component: global consent-based messaging modal with conversation starters, optimistic local messages, simulated replies, typing indicator; rendered in AppShell
+- Wired all Message buttons (Discover swipe card, profile, Friends cards, live browsing) to open DM
+- Wired Follow buttons (stream viewer) and Connect buttons (Discover profile) to toggle + toast + persist
+- Wired "Open this page" + "Open all shared tabs" + individual tab clicks in stream viewer to window.open with safe URL handling
+- Wired "Find resources" (Insights suggested skill) to open a web search in new tab + toast
+- Wired "Join"/"Leave" community buttons (Insights) to reactive toggle + toast + persist
+- Fixed stream chat resilience: dedupe optimistic vs server-echoed messages; preserve user's recent messages when stream:history arrives
+- Added Docs view: new ViewId 'docs', nav entry 'Guides & Docs', sub-nav for 5 guides, collapsible feature cards with What/Why/How/tip
+- Wrote 5 comprehensive guides in src/lib/docs-content.ts:
+  * Member Guide (onboarding, interest graph, discovery, friends, privacy, coach)
+  * Founder & Job Seeker Guide (intentions, co-founder matching, investors/funding, jobs/talent, coach)
+  * Investor Guide (Invest in Founders mode, deal flow, live streams, mentoring, privacy)
+  * Creator & Streamer Guide (starting streams, experience, discovery, safety, monetization roadmap)
+  * Admin & Developer Guide (architecture, codebase map, maintenance, upgrade procedures, troubleshooting, security invariants)
+- Agent-browser verified: DM send+reply works, Follow toggles, live chat send works, Join toggles to Leave, Find resources opens search, Docs renders all 5 guides with all sections
+
+Stage Summary:
+- All previously no-op buttons now functional with persistence + toasts
+- Full messaging system (DMs) added, consent-based, locally stored
+- Documentation hub in sidebar with 5 role-specific guides covering every feature (What/Why/How) + admin dev guide for codebase maintenance
+- Lint clean, 0 runtime errors, all services healthy

@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/lib/store";
+import { toast } from "sonner";
 import {
   Users,
   Search,
@@ -265,10 +267,10 @@ function LiveBrowsingCard({ friend, index }: { friend: Friend; index: number }) 
             <p className="truncate text-sm font-medium">{act.title}</p>
             <p className="truncate text-[11px] text-muted-foreground">{act.domain}</p>
           </div>
-          <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+          <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]" onClick={() => openFriendLink(act.domain)}>
             <Link2 className="w-3 h-3" /> Open
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+          <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]" onClick={() => useAppStore.getState().openDM(friend.id)}>
             <MessageCircle className="w-3 h-3" /> Chat
           </Button>
         </div>
@@ -324,14 +326,25 @@ function FriendCard({ friend, index }: { friend: Friend; index: number }) {
           ))}
         </div>
         <div className="mt-3 flex gap-1.5">
-          <Button variant="outline" size="sm" className="h-7 flex-1 gap-1 text-[11px]">
+          <Button variant="outline" size="sm" className="h-7 flex-1 gap-1 text-[11px]" onClick={() => useAppStore.getState().openDM(friend.id)}>
             <MessageCircle className="w-3 h-3" /> Message
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 flex-1 gap-1 text-[11px]">
+          <Button variant="ghost" size="sm" className="h-7 flex-1 gap-1 text-[11px]" onClick={() => { useAppStore.getState().setView("streams"); toast.info("Opening live streams…"); }}>
             <Radio className="w-3 h-3" /> Watch
           </Button>
         </div>
       </Card>
     </motion.div>
   );
+}
+
+/** Open a friend's currently-viewed page in a new tab. */
+function openFriendLink(domain: string) {
+  const url = domain.startsWith("http") ? domain : `https://${domain}`;
+  try {
+    window.open(url, "_blank", "noopener,noreferrer");
+    toast.success(`Opened ${domain}`);
+  } catch {
+    toast.error("Couldn't open the link");
+  }
 }
