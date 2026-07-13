@@ -259,6 +259,23 @@ io.on('connection', (socket) => {
     console.log(`[realtime] stream:tab [${streamId}] ${domain} - ${title}`)
   })
 
+  // ---- stream lifecycle (broadcast new/ended streams to all clients) -------
+
+  socket.on('stream:created', (payload: { stream: any }) => {
+    const { stream } = payload || ({} as any)
+    if (!stream?.id) return
+    // Broadcast to ALL clients except sender, so they see the new stream in their feed
+    socket.broadcast.emit('stream:new', { stream })
+    console.log(`[realtime] stream:created [${stream.id}] "${stream.title ?? ''}" by ${stream.streamer?.name ?? 'unknown'}`)
+  })
+
+  socket.on('stream:ended', (payload: { streamId: string }) => {
+    const { streamId } = payload || ({} as any)
+    if (!streamId) return
+    io.emit('stream:ended', { streamId })
+    console.log(`[realtime] stream:ended [${streamId}]`)
+  })
+
   // ---- feed ---------------------------------------------------------------
 
   socket.on('feed:browsing', (payload: { userId: string; name: string; domain: string; title: string; visibility: 'public' | 'friends' | 'private' }) => {

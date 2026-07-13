@@ -5,6 +5,33 @@ import { io, type Socket } from "socket.io-client";
 
 let socket: Socket | null = null;
 
+/**
+ * A per-browser-session user ID. Each tab/browser gets its own random ID so
+ * that two users testing on different browsers don't share the same identity.
+ * Stored in sessionStorage so it persists across reloads within the same tab
+ * but differs between tabs/sessions.
+ */
+function getSessionUserId(): string {
+  if (typeof window === "undefined") return "server";
+  let id = sessionStorage.getItem("eks-session-user-id");
+  if (!id) {
+    id = "u_" + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem("eks-session-user-id", id);
+  }
+  return id;
+}
+
+function getSessionUserName(): string {
+  if (typeof window === "undefined") return "You";
+  let name = sessionStorage.getItem("eks-session-user-name");
+  if (!name) {
+    const names = ["Viewer", "Explorer", "Builder", "Researcher", "Creator", "Founder"];
+    name = names[Math.floor(Math.random() * names.length)];
+    sessionStorage.setItem("eks-session-user-name", name);
+  }
+  return name;
+}
+
 export function useRealtime() {
   const [online, setOnline] = React.useState(false);
   const [presence, setPresence] = React.useState<
@@ -76,6 +103,8 @@ export function useStreamChat(streamId: string | null) {
   const { socket } = useRealtime();
   const [messages, setMessages] = React.useState<StreamChatMessage[]>(SEED_MESSAGES);
   const [reactions, setReactions] = React.useState<{ emoji: string; userId: string }[]>([]);
+  const myUserId = React.useMemo(() => getSessionUserId(), []);
+  const myUserName = React.useMemo(() => getSessionUserName(), []);
 
   React.useEffect(() => {
     if (!streamId) return;
@@ -84,7 +113,7 @@ export function useStreamChat(streamId: string | null) {
     setReactions([]);
     if (!socket) return;
     try {
-      socket.emit("stream:join", { streamId, userId: "you", name: "You" });
+      socket.emit("stream:join", { streamId, userId: myUserId, name: myUserName });
     } catch {
       /* ignore */
     }
@@ -101,7 +130,7 @@ export function useStreamChat(streamId: string | null) {
         }));
         setMessages((prev) => {
           // Don't clobber optimistic messages the user just sent
-          const myRecent = prev.filter((m) => m.userId === "you");
+          const myRecent = prev.filter((m) => m.userId === myUserId);
           return [...serverMsgs, ...myRecent];
         });
       }
@@ -110,9 +139,9 @@ export function useStreamChat(streamId: string | null) {
       if (data?.streamId !== streamId) return;
       setMessages((prev) => {
         // Dedupe: skip if this is our own optimistic message echoed back
-        if (data.userId === "you") {
+        if (data.userId === myUserId) {
           const exists = prev.some(
-            (m) => m.userId === "you" && m.content === data.content
+            (m) => m.userId === myUserId && m.content === data.content
           );
           if (exists) return prev;
         }
@@ -131,6 +160,8 @@ export function useStreamChat(streamId: string | null) {
     };
     const onReaction = (data: any) => {
       if (data?.streamId !== streamId) return;
+      // Skip our own echoed reaction — the optimistic add in sendReaction already showed it
+      if (data?.userId === myUserId) return;
       setReactions((prev) => [...prev, { emoji: data.emoji, userId: data.userId }]);
     };
 
@@ -140,7 +171,7 @@ export function useStreamChat(streamId: string | null) {
 
     return () => {
       try {
-        socket.emit("stream:leave", { streamId, userId: "you" });
+        socket.emit("stream:leave", { streamId, userId: myUserId });
       } catch {
         /* ignore */
       }
@@ -148,14 +179,14 @@ export function useStreamChat(streamId: string | null) {
       socket.off("stream:message", onMessage);
       socket.off("stream:reaction", onReaction);
     };
-  }, [socket, streamId]);
+  }, [socket, streamId, myUserId, myUserName]);
 
   const sendMessage = (content: string) => {
     if (!content.trim()) return;
     const msg: StreamChatMessage = {
       id: `m${Date.now()}`,
-      userId: "you",
-      name: "You",
+      userId: myUserId,
+      name: myUserName,
       content: content.trim(),
       timestamp: Date.now(),
     };
@@ -165,8 +196,8 @@ export function useStreamChat(streamId: string | null) {
       try {
         socket.emit("stream:message", {
           streamId,
-          userId: "you",
-          name: "You",
+          userId: myUserId,
+          name: myUserName,
           content: content.trim(),
         });
       } catch {
@@ -176,10 +207,10 @@ export function useStreamChat(streamId: string | null) {
   };
 
   const sendReaction = (emoji: string) => {
-    setReactions((prev) => [...prev, { emoji, userId: "you" }]);
+    setReactions((prev) => [...prev, { emoji, userId: myUserId }]);
     if (socket) {
       try {
-        socket.emit("stream:reaction", { streamId, userId: "you", emoji });
+        socket.emit("stream:reaction", { streamId, userId: myUserId, emoji });
       } catch {
         /* ignore */
       }
@@ -187,5 +218,62 @@ export function useStreamChat(streamId: string | null) {
   };
 
   return { messages, reactions, sendMessage, sendReaction };
+}
+
+/**
+ * Hook for the global stream feed: listens for streams created/ended by OTHER
+ * users (via the realtime service) and exposes functions to broadcast your own
+ * stream lifecycle events. This is what makes a stream started by User A appear
+ * in User B's discovery feed.
+ */
+export function useStreamFeed() {
+  const { socket } = useRealtime();
+  const [remoteStreams, setRemoteStreams] = React.useState<any[]>([]);
+  const [endedIds, setEndedIds] = React.useState<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    if (!socket) return;
+    const onNew = (data: any) => {
+      if (data?.stream?.id) {
+        setRemoteStreams((prev) =>
+          prev.some((s) => s.id === data.stream.id) ? prev : [data.stream, ...prev]
+        );
+      }
+    };
+    const onEnded = (data: any) => {
+      if (data?.streamId) {
+        setEndedIds((prev) => new Set(prev).add(data.streamId));
+        setRemoteStreams((prev) => prev.filter((s) => s.id !== data.streamId));
+      }
+    };
+    socket.on("stream:new", onNew);
+    socket.on("stream:ended", onEnded);
+    return () => {
+      socket.off("stream:new", onNew);
+      socket.off("stream:ended", onEnded);
+    };
+  }, [socket]);
+
+  const broadcastStreamCreated = (stream: any) => {
+    if (socket) {
+      try {
+        socket.emit("stream:created", { stream });
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  const broadcastStreamEnded = (streamId: string) => {
+    if (socket) {
+      try {
+        socket.emit("stream:ended", { streamId });
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  return { remoteStreams, endedIds, broadcastStreamCreated, broadcastStreamEnded };
 }
 

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useStreamChat } from "@/hooks/use-realtime";
+import { useStreamChat, useStreamFeed } from "@/hooks/use-realtime";
 import { useAppStore } from "@/lib/store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -58,8 +58,9 @@ export function StreamsView() {
   const [category, setCategory] = React.useState<string>("All");
   const [myStreams, setMyStreams] = React.useState<LiveStream[]>([]);
   const [streamingNow, setStreamingNow] = React.useState<LiveStream | null>(null);
+  const { remoteStreams, broadcastStreamCreated, broadcastStreamEnded } = useStreamFeed();
 
-  const allStreams = [...myStreams, ...LIVE_STREAMS];
+  const allStreams = [...myStreams, ...remoteStreams, ...LIVE_STREAMS];
   const filtered =
     category === "All" ? allStreams : allStreams.filter((s) => s.category === category);
 
@@ -67,12 +68,14 @@ export function StreamsView() {
     setMyStreams((prev) => [stream, ...prev]);
     setStreamingNow(stream);
     setStarting(false);
+    broadcastStreamCreated(stream);
     toast.success(`🔴 You're live! "${stream.title}"`);
   };
 
   const handleStopStream = () => {
     if (streamingNow) {
       setMyStreams((prev) => prev.map((s) => (s.id === streamingNow.id ? { ...s, isLive: false } : s)));
+      broadcastStreamEnded(streamingNow.id);
       toast.success("Stream ended. Replay saved to your profile.");
       setStreamingNow(null);
     }
