@@ -77,7 +77,7 @@ export function DiscoverView() {
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Filter className="w-3.5 h-3.5" /> Intentions:
         </span>
-        {RELATIONSHIP_MODES.slice(0, 8).map((m) => {
+        {RELATIONSHIP_MODES.slice(0, 11).map((m) => {
           const on = relationshipModes.includes(m as RelationshipMode);
           return (
             <button

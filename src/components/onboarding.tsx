@@ -317,6 +317,7 @@ function IntentionsStep({
     "Job Seeking": Briefcase,
     Freelancing: Briefcase,
     Investing: Briefcase,
+    "Invest in Founders": Briefcase,
     Learning: Brain,
     "Study Partner": Brain,
     Gaming: Sparkles,

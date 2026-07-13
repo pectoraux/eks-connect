@@ -227,7 +227,7 @@ export const PEOPLE: Person[] = [
       "He funds climate and AI infrastructure — exactly your two top clusters.",
       "Recently viewed the same accelerator application guide.",
     ],
-    modes: ["Investing", "Networking", "Mentor"],
+    modes: ["Invest in Founders", "Networking", "Mentor"],
     profession: "Investor",
     ageRange: "36–45",
     gender: "Man",
@@ -740,7 +740,7 @@ export const PRESENCE_OPTIONS: { value: string; label: string; emoji: string }[]
 
 export const RELATIONSHIP_MODES = [
   "Friends", "Dating", "Networking", "Co-founder", "Mentor", "Mentorship",
-  "Hiring", "Job Seeking", "Freelancing", "Investing", "Learning",
+  "Hiring", "Job Seeking", "Freelancing", "Investing", "Invest in Founders", "Learning",
   "Study Partner", "Gaming", "Travel", "Local Community",
 ] as const;
 
