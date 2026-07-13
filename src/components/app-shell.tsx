@@ -8,7 +8,7 @@ import { AppFooter } from "@/components/app-footer";
 import { PresenceDot } from "@/components/shared";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DMDialog } from "@/components/dm-dialog";
-import { PRESENCE_OPTIONS } from "@/lib/seed-data";
+import { PRESENCE_OPTIONS, RELATIONSHIP_MODES } from "@/lib/seed-data";
 import {
   Sheet,
   SheetContent,
@@ -194,6 +194,9 @@ function UserCard() {
   const setPresence = useAppStore((s) => s.setPresence);
   const discoverable = useAppStore((s) => s.discoverable);
   const setDiscoverable = useAppStore((s) => s.setDiscoverable);
+  const relationshipModes = useAppStore((s) => s.relationshipModes);
+  const toggleRelationshipMode = useAppStore((s) => s.toggleRelationshipMode);
+  const [showIntentions, setShowIntentions] = React.useState(false);
   const av =
     "data:image/svg+xml;utf8," +
     encodeURIComponent(
@@ -238,6 +241,39 @@ function UserCard() {
           <span className="text-[11px] text-muted-foreground">Discoverable</span>
           <Switch checked={discoverable} onCheckedChange={setDiscoverable} className="scale-90" />
         </label>
+      </div>
+      {/* Intentions manager */}
+      <div className="mt-2.5">
+        <button
+          onClick={() => setShowIntentions((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg border border-border/60 bg-card/40 px-2.5 py-1.5 text-left transition-colors hover:bg-muted/60"
+        >
+          <span className="text-[11px] text-muted-foreground">
+            Intentions ({relationshipModes.length})
+          </span>
+          <ChevronRight className={cn("w-3 h-3 text-muted-foreground transition-transform", showIntentions && "rotate-90")} />
+        </button>
+        {showIntentions && (
+          <div className="mt-1.5 flex flex-wrap gap-1 rounded-lg border border-border/50 bg-muted/30 p-2">
+            {RELATIONSHIP_MODES.map((m) => {
+              const on = relationshipModes.includes(m);
+              return (
+                <button
+                  key={m}
+                  onClick={() => toggleRelationshipMode(m)}
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 text-[10px] font-medium transition-all",
+                    on
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border/60 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

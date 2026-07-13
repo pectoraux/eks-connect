@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LIVE_STREAMS, STREAM_CATEGORIES } from "@/lib/seed-data";
+import { LIVE_STREAMS, STREAM_CATEGORIES, INTEREST_GRAPH } from "@/lib/seed-data";
 import { LiveBadge, SectionHeader, PresenceDot } from "@/components/shared";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -56,19 +56,66 @@ export function StreamsView() {
   const [active, setActive] = React.useState<LiveStream | null>(null);
   const [starting, setStarting] = React.useState(false);
   const [category, setCategory] = React.useState<string>("All");
+  const [myStreams, setMyStreams] = React.useState<LiveStream[]>([]);
+  const [streamingNow, setStreamingNow] = React.useState<LiveStream | null>(null);
 
+  const allStreams = [...myStreams, ...LIVE_STREAMS];
   const filtered =
-    category === "All" ? LIVE_STREAMS : LIVE_STREAMS.filter((s) => s.category === category);
+    category === "All" ? allStreams : allStreams.filter((s) => s.category === category);
+
+  const handleGoLive = (stream: LiveStream) => {
+    setMyStreams((prev) => [stream, ...prev]);
+    setStreamingNow(stream);
+    setStarting(false);
+    toast.success(`🔴 You're live! "${stream.title}"`);
+  };
+
+  const handleStopStream = () => {
+    if (streamingNow) {
+      setMyStreams((prev) => prev.map((s) => (s.id === streamingNow.id ? { ...s, isLive: false } : s)));
+      toast.success("Stream ended. Replay saved to your profile.");
+      setStreamingNow(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
+      {/* Streaming-active banner */}
+      {streamingNow && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <LiveBadge />
+            <div>
+              <p className="text-sm font-semibold text-rose-700 dark:text-rose-200">
+                You&apos;re streaming: {streamingNow.title}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Audience: {streamingNow.audience} · Sensitive tabs auto-blocked · A visible indicator shows while live.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setActive(streamingNow)}>
+              <Eye className="w-3.5 h-3.5" /> View stream
+            </Button>
+            <Button variant="destructive" size="sm" className="h-8 gap-1.5" onClick={handleStopStream}>
+              <X className="w-3.5 h-3.5" /> Stop streaming
+            </Button>
+          </div>
+        </motion.div>
+      )}
+
       <SectionHeader
         title="Live browsing streams"
         subtitle="Watch what people are discovering — right now."
         icon={<Radio className="w-4 h-4" />}
         action={
-          <Button onClick={() => setStarting(true)} className="gap-1.5">
-            <MonitorPlay className="w-4 h-4" /> Start a stream
+          <Button onClick={() => setStarting(true)} className="gap-1.5" disabled={!!streamingNow}>
+            <MonitorPlay className="w-4 h-4" /> {streamingNow ? "Already live" : "Start a stream"}
           </Button>
         }
       />
@@ -123,7 +170,7 @@ export function StreamsView() {
 
       {/* Start stream dialog */}
       <AnimatePresence>
-        {starting && <StartStreamDialog onClose={() => setStarting(false)} />}
+        {starting && <StartStreamDialog onClose={() => setStarting(false)} onGoLive={handleGoLive} />}
       </AnimatePresence>
     </div>
   );
@@ -200,7 +247,7 @@ function StreamCard({
 }
 
 function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => void }) {
-  const { messages, sendMessage, sendReaction } = useStreamChat(stream.id);
+  const { messages, reactions, sendMessage, sendReaction } = useStreamChat(stream.id);
   const [input, setInput] = React.useState("");
   const [activeTab, setActiveTab] = React.useState(0);
   const aud = AUDIENCE_META[stream.audience];
@@ -354,7 +401,7 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
               </div>
               <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
                 <Shield className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                <p className="text-[11px] text-amber-200/80">
+                <p className="text-[11px] text-amber-700 dark:text-amber-200/80">
                   Sensitive tabs (banking, email, private docs) are automatically blocked from
                   streaming and shown as 🔒 Private Tab.
                 </p>
@@ -391,17 +438,42 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
               </div>
             </ScrollArea>
 
-            {/* Reactions */}
-            <div className="flex items-center gap-1.5 border-t border-border/60 px-3 py-2">
-              {[Heart, ThumbsUp, Laugh, Flame].map((Icon, i) => (
-                <button
-                  key={i}
-                  onClick={() => sendReaction(["❤️", "👍", "😂", "🔥"][i])}
-                  className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted"
-                >
-                  <span className="text-sm">{["❤️", "👍", "😂", "🔥"][i]}</span>
-                </button>
-              ))}
+            {/* Reactions display + buttons */}
+            <div className="border-t border-border/60 px-3 pt-2">
+              {reactions.length > 0 && (
+                <div className="mb-1.5 flex flex-wrap gap-1">
+                  <AnimatePresence>
+                    {reactions.slice(-8).map((r, i) => (
+                      <motion.span
+                        key={`${r.userId}-${i}-${r.emoji}`}
+                        initial={{ scale: 0, opacity: 0, y: 10 }}
+                        animate={{ scale: 1, opacity: 1, y: 0 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        className="inline-flex items-center rounded-full bg-muted/70 px-1.5 py-0.5 text-xs"
+                      >
+                        {r.emoji}
+                      </motion.span>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 pb-2">
+                {[Heart, ThumbsUp, Laugh, Flame].map((Icon, i) => (
+                  <button
+                    key={i}
+                    onClick={() => sendReaction(["❤️", "👍", "😂", "🔥"][i])}
+                    className="flex h-8 w-8 items-center justify-center rounded-full transition-transform hover:scale-125 hover:bg-muted"
+                    title="React"
+                  >
+                    <span className="text-sm">{["❤️", "👍", "😂", "🔥"][i]}</span>
+                  </button>
+                ))}
+                {reactions.length > 0 && (
+                  <span className="ml-auto text-[10px] text-muted-foreground">
+                    {reactions.length} reaction{reactions.length > 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-2 border-t border-border/60 p-3">
@@ -423,10 +495,54 @@ function StreamViewer({ stream, onClose }: { stream: LiveStream; onClose: () => 
   );
 }
 
-function StartStreamDialog({ onClose }: { onClose: () => void }) {
+function StartStreamDialog({
+  onClose,
+  onGoLive,
+}: {
+  onClose: () => void;
+  onGoLive: (stream: LiveStream) => void;
+}) {
   const [title, setTitle] = React.useState("");
   const [category, setCategory] = React.useState("Learning");
   const [audience, setAudience] = React.useState("public");
+
+  const handleGoLive = () => {
+    const topInterest = INTEREST_GRAPH[0]?.name ?? "web exploration";
+    const stream: LiveStream = {
+      id: `my-${Date.now()}`,
+      streamer: {
+        id: "you",
+        name: "You",
+        handle: "@you",
+        avatar:
+          "data:image/svg+xml;utf8," +
+          encodeURIComponent(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#10b981'/><stop offset='1' stop-color='#0d9488'/></linearGradient></defs><rect width='80' height='80' rx='20' fill='url(%23g)'/><text x='50%' y='55%' font-family='Georgia,serif' font-size='30' fill='white' text-anchor='middle' font-weight='700'>You</text></svg>"
+          ),
+        role: "Creator",
+        trustScore: 88,
+      },
+      title: title.trim() || `Exploring ${topInterest}`,
+      category,
+      audience: audience as LiveStream["audience"],
+      viewerCount: 0,
+      startedAt: "just now",
+      currentSite: {
+        domain: "your-browser.local",
+        title: "Starting up — your current tab appears here",
+        description: `Your live browsing on ${topInterest.toLowerCase()} will be shared with ${audience}.`,
+        url: "#",
+      },
+      tabs: [
+        { title: "Your current tab", domain: "your-browser.local", url: "#", shared: true },
+      ],
+      aiSummary: `You're now live. As you browse, Eks will summarize what you're exploring and share it with your ${audience}. Sensitive tabs (banking, email) are auto-blocked.`,
+      tags: [topInterest, category, "Live"],
+      reactions: 0,
+      isLive: true,
+    };
+    onGoLive(stream);
+  };
 
   return (
     <motion.div
@@ -514,7 +630,7 @@ function StartStreamDialog({ onClose }: { onClose: () => void }) {
           </div>
           <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
             <Shield className="mt-0.5 w-3.5 h-3.5 shrink-0 text-amber-400" />
-            <p className="text-[11px] text-amber-200/80">
+            <p className="text-[11px] text-amber-700 dark:text-amber-200/80">
               Sensitive sites (banking, email, medical, NSFW) are auto-blocked. A visible indicator
               shows while streaming. You can end the stream anytime.
             </p>
@@ -525,7 +641,7 @@ function StartStreamDialog({ onClose }: { onClose: () => void }) {
           <Button variant="outline" className="flex-1" onClick={onClose}>
             Cancel
           </Button>
-          <Button className="flex-1 gap-1.5" disabled={!title.trim()} onClick={onClose}>
+          <Button className="flex-1 gap-1.5" onClick={handleGoLive}>
             <Radio className="w-4 h-4" /> Go live
           </Button>
         </div>

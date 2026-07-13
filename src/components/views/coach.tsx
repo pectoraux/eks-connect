@@ -343,7 +343,7 @@ function GoalsPanel({ onClose }: { onClose: () => void }) {
           <Input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Add a new goal…"
+            placeholder={`Describe your goal (or leave blank to use "${mode}")…`}
             className="h-8 text-xs"
           />
           <div className="flex gap-1.5">
@@ -359,9 +359,9 @@ function GoalsPanel({ onClose }: { onClose: () => void }) {
             <Button
               size="sm"
               className="h-8 gap-1"
-              disabled={!text.trim()}
               onClick={() => {
-                addGoal(text, mode);
+                const finalText = text.trim() || defaultGoalText(mode);
+                addGoal(finalText, mode);
                 setText("");
               }}
             >
@@ -372,4 +372,27 @@ function GoalsPanel({ onClose }: { onClose: () => void }) {
       </Card>
     </motion.div>
   );
+}
+
+/** Generate a sensible default goal text from a relationship mode. */
+function defaultGoalText(mode: RelationshipMode): string {
+  const map: Partial<Record<RelationshipMode, string>> = {
+    Friends: "I want to find friends nearby who share my interests",
+    Dating: "I'm looking for a relationship",
+    Networking: "I want to grow my professional network",
+    "Co-founder": "I'm looking for a cofounder",
+    Mentor: "I want to find a mentor",
+    Mentorship: "I want to mentor someone",
+    Hiring: "I want to hire someone",
+    "Job Seeking": "I want to find remote work",
+    Freelancing: "I want freelance clients",
+    Investing: "I want to connect with investors",
+    "Invest in Founders": "I want to invest in founders",
+    Learning: "I want to learn something new",
+    "Study Partner": "I want a study partner",
+    Gaming: "I want gaming friends",
+    Travel: "I want a travel buddy",
+    "Local Community": "I want to connect with my local community",
+  };
+  return map[mode] ?? `I want to ${mode.toLowerCase()}`;
 }

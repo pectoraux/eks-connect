@@ -325,7 +325,7 @@ export function PrivacyView() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 w-5 h-5 shrink-0 text-rose-400" />
               <div>
-                <p className="text-sm font-semibold text-rose-300">Auto-blocked categories</p>
+                <p className="text-sm font-semibold text-rose-600 dark:text-rose-300">Auto-blocked categories</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   These are <span className="font-semibold">never</span> shared with friends, followers,
                   matches, or in streams — even if you enable sharing. You can&apos;t accidentally leak them.

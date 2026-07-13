@@ -85,7 +85,7 @@ export function HomeView() {
           className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3"
         >
           <Eye className="w-4 h-4 text-rose-400" />
-          <p className="text-sm text-rose-200">
+          <p className="text-sm text-rose-700 dark:text-rose-200">
             <span className="font-semibold">Private session active.</span> No browsing activity is
             shared, and friends see a generic status. Recommendations are paused for this session.
           </p>

@@ -205,7 +205,7 @@ function FeatureCard({
               {feature.tip && (
                 <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
                   <Lightbulb className="mt-0.5 w-3.5 h-3.5 shrink-0 text-amber-400" />
-                  <p className="text-xs leading-relaxed text-amber-200/90">
+                  <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-200/90">
                     <span className="font-semibold">Tip:</span> {feature.tip}
                   </p>
                 </div>

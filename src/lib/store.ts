@@ -6,6 +6,7 @@ import type {
   AppPermissions,
   CoachMessage,
   Goal,
+  Opportunity,
   PresenceStatus,
   PrivacyRule,
   RelationshipMode,
@@ -39,6 +40,7 @@ interface AppState {
   joinedCommunities: string[];
   dmTargetId: string | null;
   dmThreads: Record<string, DMMessage[]>;
+  postedOpportunities: Opportunity[];
   // actions
   setOnboarded: (v: boolean) => void;
   setView: (v: ViewId) => void;
@@ -60,6 +62,8 @@ interface AppState {
   toggleCommunity: (name: string) => void;
   openDM: (id: string | null) => void;
   sendDM: (id: string, content: string) => void;
+  postOpportunity: (opp: Omit<Opportunity, "id">) => string;
+  deleteOpportunity: (id: string) => void;
   resetAll: () => void;
 }
 
@@ -94,6 +98,7 @@ export const useAppStore = create<AppState>()(
       joinedCommunities: [],
       dmTargetId: null,
       dmThreads: {},
+      postedOpportunities: [],
 
       setOnboarded: (v) => set({ onboarded: v }),
       setView: (v) => set({ activeView: v }),
@@ -154,6 +159,17 @@ export const useAppStore = create<AppState>()(
             : [...s.joinedCommunities, name],
         })),
       openDM: (id) => set({ dmTargetId: id }),
+      postOpportunity: (opp) => {
+        const id = `my-opp-${Date.now()}`;
+        set((s) => ({
+          postedOpportunities: [{ ...opp, id }, ...s.postedOpportunities],
+        }));
+        return id;
+      },
+      deleteOpportunity: (id) =>
+        set((s) => ({
+          postedOpportunities: s.postedOpportunities.filter((o) => o.id !== id),
+        })),
       sendDM: (id, content) =>
         set((s) => {
           const thread = s.dmThreads[id] ?? [
@@ -190,6 +206,7 @@ export const useAppStore = create<AppState>()(
           joinedCommunities: [],
           dmTargetId: null,
           dmThreads: {},
+          postedOpportunities: [],
         }),
     }),
     {
@@ -208,6 +225,7 @@ export const useAppStore = create<AppState>()(
         followedIds: s.followedIds,
         joinedCommunities: s.joinedCommunities,
         dmThreads: s.dmThreads,
+        postedOpportunities: s.postedOpportunities,
       }),
     }
   )
