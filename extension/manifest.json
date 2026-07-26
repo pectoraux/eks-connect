@@ -34,6 +34,5 @@
   "optional_host_permissions": ["<all_urls>"],
   "minimum_chrome_version": "114",
   "short_name": "Eks Connect",
-  "author": "Eks Connect",
-  "key": ""
+  "author": "Eks Connect"
 }
