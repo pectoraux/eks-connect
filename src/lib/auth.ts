@@ -12,8 +12,8 @@ export const authOptions: NextAuthOptions = {
     signIn: "/login",
   },
   // Required for NextAuth v4.24+ on Vercel/serverless
-  useSecureCookies: process.env.NODE_ENV === "production",
   trustHost: true,
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     CredentialsProvider({
       name: "credentials",
