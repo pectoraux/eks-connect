@@ -2,9 +2,8 @@ import NextAuth from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 // NextAuth v4 + Next.js 16 App Router.
-// The standard export pattern works when `req instanceof Request` passes,
-// which it does in production (Vercel). Under Turbopack dev it may fail;
-// the production build on Vercel handles it correctly.
+// We use the standard export pattern. NextAuth's handler accepts a Request
+// and reads the action from req.url's pathname.
 const handler = NextAuth(authOptions);
 
 export { handler as GET, handler as POST };
