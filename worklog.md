@@ -242,3 +242,34 @@ Next actions for downstream agents:
 - Add a logout affordance in the app shell (sidebar user card) calling `signOut()` from `next-auth/react`.
 - Consider server-side middleware (`src/middleware.ts`) to gate non-`/login` routes behind an authenticated session.
 - The `intentions` chips and waitlist `userType` are persisted on the `WaitlistEntry` model — admin can review them at `/api/admin/waitlist` (already exists).
+
+---
+Task ID: deploy
+Agent: main (orchestrator)
+Task: Deploy to GitHub + Vercel (eksconnect.vercel.app) with Neon PostgreSQL + refactored auth
+
+Work Log:
+- Switched Prisma from SQLite to Neon PostgreSQL (pooled + direct connection strings)
+- Added auth models: User (with passwordHash, isAdmin, isDemo, userType), Account, Session, VerificationToken, WaitlistEntry
+- Built NextAuth credentials provider with JWT strategy, trustHost, secret
+- Seeded admin (ekontetevi@gmail.com / Payswap123456) + 4 demo accounts (member/founder/investor/creator, password: demo1234)
+- Built login page with Sign in / Join waitlist tabs + demo quick-login buttons + admin login link
+- Built admin waitlist management view (approve/reject entries, creates real user accounts)
+- Wired auth into app shell: session-gated home, admin-only nav, user identity in sidebar, logout button
+- CRITICAL FIX: NextAuth v4 + Next.js 16 App Router compatibility — `instanceof Request` fails for NextRequest in Turbopack/webpack, causing "GET not supported" error. Fixed by:
+  * Renaming route from [nextauth] to [...nextauth] (catch-all, required for /callback/credentials)
+  * Building a fake req/res bridge: construct Pages API-style req object (with query, cookies, body, headers) and fake res (with status, setHeader, end, json, send, redirect)
+  * URL-decoding cookie values (NextAuth URL-encodes the callback-url cookie, isValidHttpUrl fails on encoded values)
+- Pushed to GitHub: github.com/pectoraux/eks-connect
+- Deployed to Vercel: eksconnect.vercel.app (also aliased: maestro-eks.vercel.app, eks-maestro.vercel.app)
+- Set env vars on Vercel: DATABASE_URL (Neon pooled), DIRECT_DATABASE_URL (Neon direct), NEXTAUTH_URL, NEXTAUTH_SECRET
+- Fixed build: removed standalone output, fixed build script, added prisma postinstall, excluded mini-services/mobile/extension/examples/prisma from tsconfig
+- Verified on Vercel production: CSRF endpoint works, admin login works (isAdmin:true), demo login works (isDemo:true), session returns full user profile, login page renders with demo buttons, Neon DB connected
+
+Stage Summary:
+- GitHub: github.com/pectoraux/eks-connect (public)
+- Vercel: eksconnect.vercel.app (production, aliased)
+- Database: Neon PostgreSQL (pooled for runtime, direct for migrations)
+- Auth: NextAuth credentials with waitlist signup + admin approval workflow
+- Accounts: admin (ekontetevi@gmail.com / Payswap123456) + 4 demo accounts (demo1234)
+- Realtime note: Socket.IO mini-service can't run on Vercel serverless; app degrades gracefully (optimistic UI + seeded chat). Run mini-services/realtime locally or on a separate host for live features.
