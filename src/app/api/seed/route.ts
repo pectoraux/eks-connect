@@ -118,7 +118,6 @@ export async function POST() {
         city: "Accra",
         country: "Ghana",
         trustScore: 80,
-        onboarded: true,
         discoverable: true,
       },
       create: {
@@ -129,7 +128,6 @@ export async function POST() {
         city: "Accra",
         country: "Ghana",
         trustScore: 80,
-        onboarded: true,
         discoverable: true,
       },
     });
