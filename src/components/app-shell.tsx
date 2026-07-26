@@ -9,6 +9,7 @@ import { PresenceDot } from "@/components/shared";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DMDialog } from "@/components/dm-dialog";
 import { PRESENCE_OPTIONS, RELATIONSHIP_MODES } from "@/lib/seed-data";
+import { useSession, signOut } from "next-auth/react";
 import {
   Sheet,
   SheetContent,
@@ -32,6 +33,7 @@ import {
   ShieldCheck,
   Sparkles,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import type { PresenceStatus } from "@/lib/types";
 
@@ -148,12 +150,15 @@ function NavList({
   activeView: string;
   onNavigate: (id: any) => void;
 }) {
+  const { data: session } = useSession();
+  const isAdmin = (session?.user as any)?.isAdmin;
+  const items = NAV_ITEMS.filter((item) => item.id !== "admin" || isAdmin);
   return (
     <nav className="flex flex-col gap-0.5">
       <p className="px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
         Navigate
       </p>
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const active = activeView === item.id;
         return (
@@ -190,6 +195,7 @@ function NavList({
 }
 
 function UserCard() {
+  const { data: session } = useSession();
   const presence = useAppStore((s) => s.presence);
   const setPresence = useAppStore((s) => s.setPresence);
   const discoverable = useAppStore((s) => s.discoverable);
@@ -197,10 +203,15 @@ function UserCard() {
   const relationshipModes = useAppStore((s) => s.relationshipModes);
   const toggleRelationshipMode = useAppStore((s) => s.toggleRelationshipMode);
   const [showIntentions, setShowIntentions] = React.useState(false);
+  const userName = session?.user?.name || "You";
+  const userHandle = (session?.user as any)?.handle || "@you";
+  const userType = (session?.user as any)?.userType || "member";
+  const isDemo = (session?.user as any)?.isDemo;
+  const isAdmin = (session?.user as any)?.isAdmin;
   const av =
     "data:image/svg+xml;utf8," +
     encodeURIComponent(
-      "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#10b981'/><stop offset='1' stop-color='#0d9488'/></linearGradient></defs><rect width='80' height='80' rx='20' fill='url(%23g)'/><text x='50%' y='55%' font-family='Georgia,serif' font-size='34' fill='white' text-anchor='middle' font-weight='700'>You</text></svg>"
+      `<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#10b981'/><stop offset='1' stop-color='#0d9488'/></linearGradient></defs><rect width='80' height='80' rx='20' fill='url(%23g)'/><text x='50%' y='55%' font-family='Georgia,serif' font-size='30' fill='white' text-anchor='middle' font-weight='700'>${userName.slice(0, 2)}</text></svg>`
     );
 
   return (
@@ -208,17 +219,30 @@ function UserCard() {
       <div className="flex items-center gap-2.5">
         <div className="relative">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={av} alt="You" />
-            <AvatarFallback>Y</AvatarFallback>
+            <AvatarImage src={av} alt={userName} />
+            <AvatarFallback>{userName.slice(0, 1)}</AvatarFallback>
           </Avatar>
           <span className="absolute -bottom-0.5 -right-0.5">
             <PresenceDot status={presence} />
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">You</p>
-          <p className="truncate text-[11px] text-muted-foreground">@you · Demo account</p>
+          <p className="truncate text-sm font-semibold">{userName}</p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {userHandle}
+            {isDemo && " · Demo"}
+            {isAdmin && " · Admin"}
+          </p>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 px-2 text-[10px] text-muted-foreground hover:text-foreground"
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          title="Sign out"
+        >
+          <LogOut className="h-3 w-3" />
+        </Button>
       </div>
       <div className="mt-2.5 space-y-2">
         <label className="flex items-center justify-between gap-2">

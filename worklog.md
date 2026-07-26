@@ -197,3 +197,48 @@ Stage Summary:
 - Extension syncs anonymized embeddings (opt-in) every 30s to /api/profile/sync
 - iOS remains via Capacitor (config + ReplayKit bridge scaffold)
 - Privacy enforced end-to-end: extension never uploads URLs, API rejects URLs, sync is opt-in
+
+---
+Task ID: auth-ui
+Agent: general-purpose (auth-ui sub agent)
+Task: Build login page + auth provider for Eks Connect (NextAuth SessionProvider wrapper, layout wiring, login route + client form with sign-in, waitlist, demo quick-login, admin link).
+
+## Work Log
+1. Read prior worklog (Task IDs 13–18) to understand existing architecture (NextAuth credentials config at `src/lib/auth.ts`, admin + 4 demo accounts seeded in Neon PostgreSQL via `prisma/seed-auth.ts`, demo API at `/api/auth/demo`, signup API at `/api/auth/signup`).
+2. Read `src/app/layout.tsx`, `src/lib/auth.ts`, both auth API routes, shadcn/ui primitives (`button`, `input`, `card`, `tabs`, `select`, `badge`, `label`, `sonner`), `prisma/schema.prisma`, `prisma/seed-auth.ts`, `public/logo.svg`, `globals.css` theme tokens, `tsconfig.json`, `eslint.config.mjs`. Confirmed emerald dark theme tokens and permissive ESLint config.
+3. Created `src/components/auth-provider.tsx` — minimal client-side `SessionProvider` wrapper per spec.
+4. Updated `src/app/layout.tsx` — imported `AuthProvider`, wrapped `{children} + <Toaster/> + <SonnerToaster/>` inside the existing `<ThemeProvider>`. No other layout changes.
+5. Created `src/app/login/page.tsx` — server-component shell exporting metadata + rendering `<LoginForm />`.
+6. Created `src/components/login-form.tsx` — the full client component implementing:
+   - `"use client"`; uses `useSession`/`signIn` from `next-auth/react`, `useRouter` from `next/navigation`, `toast` from `sonner`, lucide-react icons.
+   - Auto-redirect to `/` when session is `authenticated` (with loading + redirecting states).
+   - Emerald dark theme: `#0a0f0d` background, gradient emerald accents, glassmorphism `Card` (`bg-white/[0.04] backdrop-blur-xl`, emerald borders, emerald shadow).
+   - Inline brand logo SVG (gradient-filled rounded square + Eks "Z" mark, drop-shadowed) with brand title and tagline at top.
+   - `Tabs` toggle between "Sign in" and "Join waitlist".
+   - Sign-in: email + password Inputs, "Sign in" Button; calls `signIn("credentials", { email, password, redirect: false })`, on `res.ok` shows success toast + `router.push("/")`, on error shows error toast. Loading spinner via `Loader2`.
+   - Join-waitlist: email + name Inputs, `Select` for userType (member/founder/investor/creator with descriptions), intentions chips (10 selectable `Badge`-as-buttons), POSTs JSON to `/api/auth/signup`, on success shows "You're on the waitlist!" confirmation panel with email + "Add another email" reset.
+   - Admin login link (ShieldCheck icon) that fills `ekontetevi@gmail.com` into the sign-in email field and focuses the password via an info toast.
+   - Demo quick-login section: fetches `/api/auth/demo` on mount (cancelled-safe, no-cache), renders a button per demo account (label = userType, sub-label = name or email); falls back to 4 hardcoded `<type>@demo.eksconnect.app` buttons if the API returns no demos or errors. Each button calls `signIn("credentials", { email, password: "demo1234", redirect: false })` then `router.push("/")`. Shows "password: demo1234" hint.
+   - Uses shadcn/ui `Button`, `Input`, `Card`, `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `Select`, `Badge`, plus `Label`.
+   - All error toasts via `sonner`'s `toast`.
+   - Fully responsive (max-w-md mobile, sm:max-w-lg; demo grid 2 cols mobile → 4 cols sm+).
+7. Ran `bun run lint` — passed with no errors or warnings.
+8. Ran `bunx tsc --noEmit` to type-check: confirmed zero errors in my files (`auth-provider.tsx`, `login-form.tsx`, `app/login/page.tsx`, `app/layout.tsx`). All other TS errors reported are pre-existing in unrelated files (`app-shell.tsx`, `onboarding.tsx`, `views/coach.tsx`, `views/privacy.tsx`, `lib/seed-data.ts`, `api/seed/route.ts`, `extension/`, `mobile/`, `examples/`, `skills/`).
+9. Did NOT write any tests. Did NOT modify any files outside the 4 deliverables.
+
+## Stage Summary
+Artifacts produced:
+- `src/components/auth-provider.tsx` — `"use client"` `SessionProvider` wrapper, exports `AuthProvider({ children })`.
+- `src/app/layout.tsx` — added `AuthProvider` import and wrapped children + toasters inside `<ThemeProvider><AuthProvider>…</AuthProvider></ThemeProvider>`.
+- `src/app/login/page.tsx` — server-component shell with metadata, renders `<LoginForm />`.
+- `src/components/login-form.tsx` — full client login/waitlist form with brand header, glassmorphism card, Tabs (Sign in / Join waitlist), credentials sign-in via NextAuth, waitlist POST to `/api/auth/signup`, fetched demo quick-login buttons, admin email pre-fill link, session-based auto-redirect to `/`, sonner toasts, emerald dark theme.
+
+Verification:
+- `bun run lint`: clean.
+- `bunx tsc --noEmit`: no errors in any of the 4 changed/created files (pre-existing errors in other files untouched).
+
+Next actions for downstream agents:
+- Wire the rest of the app to consume the NextAuth session (e.g. server-side `getServerSession(authOptions)` in API routes / server components; client `useSession()` to gate features by `userType` / `isAdmin`).
+- Add a logout affordance in the app shell (sidebar user card) calling `signOut()` from `next-auth/react`.
+- Consider server-side middleware (`src/middleware.ts`) to gate non-`/login` routes behind an authenticated session.
+- The `intentions` chips and waitlist `userType` are persisted on the `WaitlistEntry` model — admin can review them at `/api/admin/waitlist` (already exists).

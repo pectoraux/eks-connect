@@ -94,4 +94,12 @@ export const NAV_ITEMS: NavItem[] = [
     description: "User & admin guides",
     accent: "text-sky-400",
   },
+  {
+    id: "admin",
+    label: "Admin",
+    short: "Admin",
+    icon: ShieldCheck,
+    description: "Waitlist & users",
+    accent: "text-rose-400",
+  },
 ];

@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import { Onboarding } from "@/components/onboarding";
 import { AppShell } from "@/components/app-shell";
@@ -13,9 +15,12 @@ import { CoachView } from "@/components/views/coach";
 import { InsightsView } from "@/components/views/insights";
 import { PrivacyView } from "@/components/views/privacy";
 import { DocsView } from "@/components/views/docs";
+import { AdminView } from "@/components/views/admin";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function Home() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const onboarded = useAppStore((s) => s.onboarded);
   const activeView = useAppStore((s) => s.activeView);
   const [mounted, setMounted] = React.useState(false);
@@ -24,8 +29,14 @@ export default function Home() {
     setMounted(true);
   }, []);
 
+  React.useEffect(() => {
+    if (mounted && status === "unauthenticated") {
+      router.replace("/login");
+    }
+  }, [mounted, status, router]);
+
   // Avoid hydration mismatch with persisted store
-  if (!mounted) {
+  if (!mounted || status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
@@ -41,9 +52,15 @@ export default function Home() {
     );
   }
 
+  if (status === "unauthenticated") {
+    return null; // redirecting to /login
+  }
+
   if (!onboarded) {
     return <Onboarding />;
   }
+
+  const isAdmin = (session?.user as any)?.isAdmin;
 
   return (
     <AppShell>
@@ -64,6 +81,8 @@ export default function Home() {
           {activeView === "insights" && <InsightsView />}
           {activeView === "privacy" && <PrivacyView />}
           {activeView === "docs" && <DocsView />}
+          {activeView === "admin" && isAdmin && <AdminView />}
+          {activeView === "admin" && !isAdmin && <HomeView />}
         </motion.div>
       </AnimatePresence>
     </AppShell>

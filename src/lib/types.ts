@@ -9,7 +9,8 @@ export type ViewId =
   | "coach"
   | "insights"
   | "privacy"
-  | "docs";
+  | "docs"
+  | "admin";
 
 export type RelationshipMode =
   | "Friends"
