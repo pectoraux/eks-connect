@@ -40,6 +40,8 @@
     "node_modules",
     "mini-services",
     "mobile",
-    "extension"
+    "extension",
+    "examples",
+    "skills"
   ]
 }
