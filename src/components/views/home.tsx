@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSyncedProfile } from "@/hooks/use-synced-profile";
+import { InstallModal } from "@/components/install-modal";
 import { cn } from "@/lib/utils";
 import {
   TrendingUp,
@@ -52,6 +53,7 @@ export function HomeView() {
   const presence = useAppStore((s) => s.presence);
   const discoverable = useAppStore((s) => s.discoverable);
   const { connected: synced, profile: syncedProfile, loading: syncLoading } = useSyncedProfile();
+  const [installOpen, setInstallOpen] = React.useState<"extension" | "mobile" | null>(null);
   const [recs, setRecs] = React.useState<Rec[]>([]);
   const [loadingRecs, setLoadingRecs] = React.useState(true);
 
@@ -197,10 +199,20 @@ export function HomeView() {
             </div>
             {!synced && (
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setView("docs")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={() => setInstallOpen("extension")}
+                >
                   <Puzzle className="w-3.5 h-3.5" /> Install extension
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setView("docs")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={() => setInstallOpen("mobile")}
+                >
                   <Smartphone className="w-3.5 h-3.5" /> Get mobile app
                 </Button>
               </div>
@@ -208,6 +220,12 @@ export function HomeView() {
           </div>
         </Card>
       )}
+
+      <InstallModal
+        open={installOpen !== null}
+        type={installOpen ?? "extension"}
+        onClose={() => setInstallOpen(null)}
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard icon={Target} label="Trust score" value="88" sub="+4 this week" accent="text-emerald-400" />
