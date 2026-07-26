@@ -1,0 +1,16 @@
+{
+  "name": "eks-connect-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build:all",
+    "build:all": "bun build src/background.ts --outfile=background.js --target=browser && bun build src/content.ts --outfile=content.js --target=browser && bun build src/popup.ts --outfile=popup.js --target=browser",
+    "dev": "bun run build:all --watch",
+    "icons": "echo 'Generate icons with: convert src/icons/icon.svg -resize 16x16 src/icons/icon-16.png (or use any SVG→PNG tool)'"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.260",
+    "typescript": "^5"
+  }
+}

@@ -129,3 +129,36 @@ Stage Summary:
 - Full messaging system (DMs) added, consent-based, locally stored
 - Documentation hub in sidebar with 5 role-specific guides covering every feature (What/Why/How) + admin dev guide for codebase maintenance
 - Lint clean, 0 runtime errors, all services healthy
+
+---
+Task ID: 17
+Agent: main (orchestrator)
+Task: Cross-platform architecture + Milestone 1 (Chrome Extension) + Milestone 2 (mobile scaffold)
+
+Work Log:
+- Wrote ARCHITECTURE.md: honest feasibility analysis (extension=YES for activity sharing; mobile=screen-broadcast only, cannot read TikTok/IG URLs), optimized pragmatic monorepo (keep web app, add extension/ + mobile/ shells, shared realtime service), 6-milestone roadmap
+- Milestone 1 — Chrome Extension MV3 (extension/):
+  * manifest.json (MV3, permissions: storage/tabs/activeTab/scripting, optional host perms on-demand)
+  * src/lib/privacy.ts — pure-TS sensitive-site detection (banking/medical/email/gov/NSFW/crypto/password-managers/cloud/HR), domain-rule matching, visibility decision engine (portable, no browser APIs)
+  * src/lib/interest-graph.ts — pure-TS keyword-based interest detection, graph mutation, weight/trend computation, anonymized embedding export (portable)
+  * src/lib/storage.ts — typed chrome.storage.local adapter with defaults merging + change subscriptions
+  * src/background.ts — service worker: chrome.tabs.onUpdated/onActivated listeners, page classification, reading-time accumulation (15s flush), sensitive auto-block, private-mode kill switch, share/stream message handlers
+  * src/content.ts — throttled scroll-depth capture
+  * src/popup.ts + popup.html — emerald-themed popup: current page analysis, live interest graph (top 5), quick toggles (private/tracking/discoverable), share-to-feed + start-tab-stream + open-app buttons
+  * Generated PNG icons (16/32/48/128) from SVG via sharp
+  * Built with Bun (background.js 15KB, content.js 0.9KB, popup.js 8.6KB)
+  * README with load-unpacked instructions
+- Milestone 1 — Web API: src/app/api/feed/share/route.ts — POST accepts consented page shares, defense-in-depth sensitive-domain blocklist (403), GET returns recent shares; verified safe-domain accepted + mail.google.com blocked
+- Milestone 2 — Mobile scaffold (mobile/):
+  * capacitor.config.ts (appId, webDir, splash config)
+  * src/screen-capture.ts — native bridge interface (ReplayKit/MediaProjection), honest capability notes
+  * README with setup (npx cap add ios/android), screen-broadcast plugin design, media-server (SFU) notes, app-store requirements, honest limits
+- Updated Admin & Developer docs guide: replaced old "Deploying as Chrome Extension" card with 3 new cards (Extension implemented, Mobile scaffolded, Cross-platform architecture) reflecting what's actually built
+- Lint clean, extension builds clean, share API verified (safe=200, sensitive=403), services up
+
+Stage Summary:
+- Honest feasibility answer: extension = full activity sharing + tab-streaming (native strength); mobile = screen-broadcast only (OS sandbox prevents reading TikTok/IG URLs, but ReplayKit/MediaProjection can screen-broadcast them)
+- Architecture: pragmatic monorepo, web app untouched, extension/ + mobile/ shells, shared realtime service + portable pure-TS privacy/graph logic
+- Milestone 1 (extension) FULLY BUILT + TESTABLE: load unpacked in Chrome, browse, see graph build locally, share pages, start tab streams
+- Milestone 2 (mobile) SCAFFOLDED + documented: capacitor config + native bridge interface + honest README; native projects require Xcode/Android Studio (not in this sandbox)
+- Milestones 3-6 (WebRTC SFU, cross-platform sync, extension tab-capture video, store readiness) documented in ARCHITECTURE.md roadmap
