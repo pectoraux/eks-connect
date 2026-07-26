@@ -4,7 +4,6 @@ import * as React from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { Onboarding } from "@/components/onboarding";
 import { AppShell } from "@/components/app-shell";
 import { HomeView } from "@/components/views/home";
 import { DiscoverView } from "@/components/views/discover";
@@ -21,7 +20,6 @@ import { AnimatePresence, motion } from "framer-motion";
 export default function Home() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const onboarded = useAppStore((s) => s.onboarded);
   const activeView = useAppStore((s) => s.activeView);
   const [mounted, setMounted] = React.useState(false);
 
@@ -56,9 +54,8 @@ export default function Home() {
     return null; // redirecting to /login
   }
 
-  if (!onboarded) {
-    return <Onboarding />;
-  }
+  // Authenticated users skip the onboarding flow — consent was collected at signup.
+  // The onboarding component is still available via the Privacy view for those who want it.
 
   const isAdmin = (session?.user as any)?.isAdmin;
 
