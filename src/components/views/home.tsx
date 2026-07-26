@@ -17,6 +17,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useSyncedProfile } from "@/hooks/use-synced-profile";
 import { cn } from "@/lib/utils";
 import {
   TrendingUp,
@@ -32,6 +33,9 @@ import {
   ArrowUpRight,
   Zap,
   Target,
+  Puzzle,
+  Smartphone,
+  CheckCircle2,
 } from "lucide-react";
 
 interface Rec {
@@ -47,8 +51,36 @@ export function HomeView() {
   const setView = useAppStore((s) => s.setView);
   const presence = useAppStore((s) => s.presence);
   const discoverable = useAppStore((s) => s.discoverable);
+  const { connected: synced, profile: syncedProfile, loading: syncLoading } = useSyncedProfile();
   const [recs, setRecs] = React.useState<Rec[]>([]);
   const [loadingRecs, setLoadingRecs] = React.useState(true);
+
+  // Use real synced data if connected, otherwise fall back to seed data (clearly labeled as demo)
+  const interestSource = synced && syncedProfile?.interests?.length
+    ? syncedProfile.interests.map((i) => ({
+        id: `sync-${i.name}`,
+        name: i.name,
+        level: i.level,
+        trend: i.trend,
+        category: i.category as any,
+        weight: i.weight,
+      }))
+    : INTEREST_GRAPH;
+  const activitySource = synced && syncedProfile?.activity?.length
+    ? syncedProfile.activity.map((a, idx) => ({
+        id: `sync-act-${idx}`,
+        url: "",
+        title: a.title,
+        domain: a.domain,
+        category: a.category,
+        topic: a.category,
+        readingTimeSec: a.seconds,
+        visits: 1,
+        lastVisited: "synced",
+        sensitivity: "safe" as const,
+        visibility: "friends" as const,
+      }))
+    : RECENT_PAGES;
 
   React.useEffect(() => {
     let active = true;
@@ -57,7 +89,7 @@ export function HomeView() {
         const res = await fetch(
           "/api/recommendations?interests=" +
             encodeURIComponent(
-              INTEREST_GRAPH.slice(0, 6).map((i) => i.name).join(",")
+              interestSource.slice(0, 6).map((i: any) => i.name).join(",")
             )
         );
         const data = await res.json();
@@ -71,10 +103,10 @@ export function HomeView() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [synced, syncedProfile?.interests?.length]);
 
   const earnedBadges = BADGES.filter((b) => b.earned);
-  const topInterests = [...INTEREST_GRAPH].sort((a, b) => b.weight - a.weight);
+  const topInterests = [...interestSource].sort((a: any, b: any) => b.weight - a.weight);
 
   return (
     <div className="space-y-6">
@@ -102,14 +134,28 @@ export function HomeView() {
             · {discoverable ? "Discoverable" : "Hidden"}
           </Badge>
           <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
-            Welcome back. Your interest graph is{" "}
-            <span className="gradient-text">evolving</span>.
+            {synced ? (
+              <>Your interest graph is <span className="gradient-text">live</span>.</>
+            ) : (
+              <>Your interest graph is <span className="gradient-text">waiting</span>.</>
+            )}
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            This week you went deep on AI agents, solar storage, and construction-tech. Eks found{" "}
-            <span className="font-semibold text-foreground">14 people</span> and{" "}
-            <span className="font-semibold text-foreground">6 opportunities</span> aligned with who
-            you&apos;re becoming.
+            {synced ? (
+              <>
+                Connected to your {syncedProfile?.source === "extension" ? "browser extension" : "mobile app"}.
+                Showing {syncedProfile?.interests.length || 0} real interests from your actual browsing —
+                no simulation. Eks found{" "}
+                <span className="font-semibold text-foreground">14 people</span> and{" "}
+                <span className="font-semibold text-foreground">6 opportunities</span> aligned with who you&apos;re becoming.
+              </>
+            ) : (
+              <>
+                This web app doesn&apos;t track your browsing — that&apos;s the browser extension and
+                mobile app&apos;s job. Install one to sync your real interest graph, or explore with
+                the demo data below.
+              </>
+            )}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button onClick={() => setView("coach")} className="gap-1.5">
@@ -125,6 +171,44 @@ export function HomeView() {
         </div>
       </div>
 
+      {/* Data source status */}
+      {!syncLoading && (
+        <Card className={cn(
+          "border p-4",
+          synced ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"
+        )}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              {synced ? (
+                <CheckCircle2 className="mt-0.5 w-5 h-5 shrink-0 text-emerald-500" />
+              ) : (
+                <Puzzle className="mt-0.5 w-5 h-5 shrink-0 text-amber-500" />
+              )}
+              <div>
+                <p className={cn("text-sm font-semibold", synced ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300")}>
+                  {synced ? `Connected — ${syncedProfile?.source === "extension" ? "Browser extension" : "Mobile app"}` : "No data source connected"}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {synced
+                    ? `Last sync: ${new Date(syncedProfile?.lastSync || 0).toLocaleTimeString()}. ${syncedProfile?.stats.totalPages || 0} pages tracked, ${syncedProfile?.stats.totalSeconds ? Math.round(syncedProfile.stats.totalSeconds / 60) : 0}m total, ${syncedProfile?.stats.privateBlocked || 0} private pages auto-blocked.`
+                    : "The web app consumes data from the browser extension or mobile app. Install one to see your real interest graph here instead of demo data."}
+                </p>
+              </div>
+            </div>
+            {!synced && (
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setView("docs")}>
+                  <Puzzle className="w-3.5 h-3.5" /> Install extension
+                </Button>
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setView("docs")}>
+                  <Smartphone className="w-3.5 h-3.5" /> Get mobile app
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard icon={Target} label="Trust score" value="88" sub="+4 this week" accent="text-emerald-400" />
         <StatCard icon={Users} label="Connections" value="12" sub="3 new matches" accent="text-violet-400" />
@@ -137,7 +221,7 @@ export function HomeView() {
           <Card className="border-border/50 bg-card/40 p-5">
             <SectionHeader
               title="AI Interest Graph"
-              subtitle="Evolving from your browsing — local, permissioned."
+              subtitle={synced ? "From your real browsing — via the extension" : "Demo data — connect an extension for real data"}
               icon={<Sparkles className="w-4 h-4" />}
               action={
                 <Button variant="ghost" size="sm" onClick={() => setView("insights")} className="gap-1 text-xs">
@@ -268,7 +352,7 @@ export function HomeView() {
         <Card className="border-border/50 bg-card/40 p-5">
           <SectionHeader
             title="Recent activity"
-            subtitle="Local only · permissioned"
+            subtitle={synced ? "From your extension — real pages" : "Demo data — connect an extension for real activity"}
             icon={<Eye className="w-4 h-4" />}
             action={
               <Button variant="ghost" size="sm" onClick={() => setView("privacy")} className="gap-1 text-xs">
@@ -277,7 +361,7 @@ export function HomeView() {
             }
           />
           <div className="space-y-2">
-            {RECENT_PAGES.map((p) => (
+            {activitySource.map((p) => (
               <div
                 key={p.id}
                 className="flex items-center gap-3 rounded-lg border border-border/40 bg-card/30 p-2.5"

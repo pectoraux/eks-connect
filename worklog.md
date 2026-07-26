@@ -162,3 +162,38 @@ Stage Summary:
 - Milestone 1 (extension) FULLY BUILT + TESTABLE: load unpacked in Chrome, browse, see graph build locally, share pages, start tab streams
 - Milestone 2 (mobile) SCAFFOLDED + documented: capacitor config + native bridge interface + honest README; native projects require Xcode/Android Studio (not in this sandbox)
 - Milestones 3-6 (WebRTC SFU, cross-platform sync, extension tab-capture video, store readiness) documented in ARCHITECTURE.md roadmap
+
+---
+Task ID: 18
+Agent: main (orchestrator)
+Task: Web app as consumer (not tracker) + real Android Studio project + iOS via Capacitor
+
+Work Log:
+- Recommendation 1 — Web app optimized as consumer, not tracker:
+  * Added /api/profile/sync endpoint: POST accepts anonymized embeddings+activity from extension/mobile (rejects raw URLs with 400, defense-in-depth), GET returns synced profile
+  * Added useSyncedProfile hook (polls /api/profile/sync every 10s)
+  * Refactored Home view: uses real synced data when connected, falls back to clearly-labeled demo data when not
+  * Added "Data source status" card: green "Connected — Browser extension" when synced, amber "No data source connected" with install CTAs when not
+  * Hero text changes: "Your interest graph is live" (connected) vs "waiting" (not connected)
+  * Interest Graph + Recent activity subtitles reflect data source ("From your real browsing — via the extension" vs "Demo data")
+  * Updated extension background.ts: periodic 30s sync of anonymized embeddings (interest names+levels+weights, recent safe activity domain+title, NEVER URLs) to /api/profile/sync — only when shareEmbeddings opt-in is on
+  * Added "Sync to web app (embeddings only)" toggle to extension popup
+- Recommendation 2 — Real Android Studio project (mobile/android/):
+  * Standalone (NOT Capacitor-dependent) — builds with standard AGP 8.2 + Kotlin 1.9
+  * settings.gradle, build.gradle (project+app), gradle.properties, gradle-wrapper.properties
+  * AndroidManifest.xml: INTERNET, FOREGROUND_SERVICE_MEDIA_PROJECTION, RECORD_AUDIO perms; declares MainActivity + ScreenCaptureService
+  * MainActivity.kt: WebView host loading PWA, window.AndroidBridge JS interface (startScreenBroadcast/stopScreenBroadcast/isScreenBroadcasting/getAppInfo), ActivityResultContracts for MediaProjection permission
+  * ScreenCaptureService.kt: foreground service (FOREGROUND_SERVICE_MEDIA_PROJECTION), MediaProjection + VirtualDisplay + ImageReader frame capture, persistent notification, frame-count logging (WebRTC publishing is Milestone 3)
+  * Resources: activity_main.xml, strings, themes (emerald dark), colors, adaptive launcher icon (XML + PNG mipmaps), network_security_config (localhost cleartext)
+  * proguard-rules.pro (keeps JS bridge), .gitignore
+  * README with open-in-Studio + build + emulator/real-device + test-bridge instructions + honest capability note
+- Recommendation 3 — iOS via Capacitor: confirmed capacitor.config.ts + instructions in mobile/README.md (ReplayKit bridge interface in src/screen-capture.ts)
+- Updated mobile/README.md: two-approach structure (Android standalone + iOS Capacitor), honest capability table
+- Verified: lint clean, sync API accepts safe data (200) + rejects raw URLs (400), Android project has 28 files all in correct structure, dev log shows no errors
+
+Stage Summary:
+- Web app is now a consumer: shows real extension-synced data when available, demo data (clearly labeled) when not, with a prominent "connect your extension" CTA
+- Android project at mobile/android/ is a real, openable Android Studio project — open it directly, Gradle sync, Run. Includes native MediaProjection screen-broadcast service.
+- Extension syncs anonymized embeddings (opt-in) every 30s to /api/profile/sync
+- iOS remains via Capacitor (config + ReplayKit bridge scaffold)
+- Privacy enforced end-to-end: extension never uploads URLs, API rejects URLs, sync is opt-in

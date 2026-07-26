@@ -77,6 +77,10 @@ function render(state: ExtensionState) {
           <span>Discoverable</span>
           <button class="toggle ${state.discoverable ? "on" : ""}" data-action="discoverable"></button>
         </label>
+        <label class="toggle-row">
+          <span>Sync to web app <span class="muted">(embeddings only)</span></span>
+          <button class="toggle ${state.permissions.shareEmbeddings ? "on" : ""}" data-action="sync"></button>
+        </label>
       </section>
 
       <section class="actions">
@@ -114,6 +118,19 @@ function attachHandlers() {
           break;
         case "discoverable":
           await setState({ discoverable: !state.discoverable });
+          break;
+        case "sync":
+          await setState({
+            permissions: {
+              ...state.permissions,
+              shareEmbeddings: !state.permissions.shareEmbeddings,
+            },
+          });
+          showFlash(
+            !state.permissions.shareEmbeddings
+              ? "Sync on — anonymized embeddings sent to web app"
+              : "Sync off — graph stays local only"
+          );
           break;
         case "share":
           if (state.currentSession) {

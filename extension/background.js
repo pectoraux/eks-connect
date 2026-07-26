@@ -400,4 +400,39 @@ onStateChange((s) => {
     tabSessions.clear();
   }
 });
+var SYNC_INTERVAL_MS = 30000;
+setInterval(async () => {
+  try {
+    const state = await getState();
+    if (state.privateMode)
+      return;
+    if (!state.permissions.shareEmbeddings)
+      return;
+    const interests = Object.values(state.interestGraph).map((n) => ({
+      name: n.name,
+      level: n.level,
+      weight: Math.round(n.weight * 1000) / 1000,
+      trend: n.trend,
+      category: n.category
+    }));
+    const activity = tabSessions.size > 0 ? Array.from(tabSessions.values()).filter((s) => s.sensitivity === "safe").slice(-10).map((s) => ({
+      domain: s.domain,
+      title: s.title,
+      category: s.category || "other",
+      seconds: Math.round(s.secondsAccumulated),
+      timestamp: s.startedAt
+    })) : [];
+    await fetch("http://localhost:3000/api/profile/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: "extension-user",
+        source: "extension",
+        interests,
+        activity,
+        stats: state.stats
+      })
+    });
+  } catch (e) {}
+}, SYNC_INTERVAL_MS);
 console.log("[Eks Connect] service worker loaded.");

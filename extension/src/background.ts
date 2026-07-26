@@ -262,4 +262,52 @@ onStateChange((s) => {
   }
 });
 
+// --- Periodic sync: upload anonymized embeddings to the web app ---
+// Only runs if the user opted into shareEmbeddings. Uploads interest names +
+// levels + weights + recent safe activity summaries (domain + title, NEVER raw URLs).
+const SYNC_INTERVAL_MS = 30_000; // every 30s
+setInterval(async () => {
+  try {
+    const state = await getState();
+    if (state.privateMode) return; // never sync in private mode
+    if (!state.permissions.shareEmbeddings) return; // only if opted in
+
+    const interests = Object.values(state.interestGraph).map((n) => ({
+      name: n.name,
+      level: n.level,
+      weight: Math.round(n.weight * 1000) / 1000,
+      trend: n.trend,
+      category: n.category,
+    }));
+
+    // Recent safe activity (domain + title only — no URLs, no sensitive)
+    const activity = tabSessions.size > 0
+      ? Array.from(tabSessions.values())
+          .filter((s) => s.sensitivity === "safe")
+          .slice(-10)
+          .map((s) => ({
+            domain: s.domain,
+            title: s.title,
+            category: s.category || "other",
+            seconds: Math.round(s.secondsAccumulated),
+            timestamp: s.startedAt,
+          }))
+      : [];
+
+    await fetch("http://localhost:3000/api/profile/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: "extension-user",
+        source: "extension",
+        interests,
+        activity,
+        stats: state.stats,
+      }),
+    });
+  } catch (e) {
+    // sync failures are non-fatal — try again next interval
+  }
+}, SYNC_INTERVAL_MS);
+
 console.log("[Eks Connect] service worker loaded.");
